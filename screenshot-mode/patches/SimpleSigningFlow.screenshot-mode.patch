@@ -1,0 +1,65 @@
+diff --git a/components/SimpleSigningFlow.tsx b/components/SimpleSigningFlow.tsx
+index f9cfc0a..b78c2ee 100644
+--- a/components/SimpleSigningFlow.tsx
++++ b/components/SimpleSigningFlow.tsx
+@@ -203,6 +203,7 @@ import {
+   createSavedRecordStorage,
+   type SavedRecordIndexEntry,
+ } from '@/lib/saved-record-storage.mjs';
++import { useScreenshotMode } from '../screenshot-mode/useScreenshotMode';
+ 
+ const DRAFTS_KEY = 'saydeal-simple-drafts';
+ // 本 App 的 bundle id（app.json 設定，build 時寫入）：驗證版解鎖
+@@ -1528,6 +1529,52 @@ export function SimpleSigningFlow() {
+     }
+   };
+ 
++  // Screenshot mode (only active with EXPO_PUBLIC_SCREENSHOT_MODE=1):
++  // seeds sample records through the savedStorage instance above and routes
++  // saydeal://shots/<scene> to this component's real screens. The hook is
++  // inert when the env flag is absent, so production behaviour is unchanged.
++  useScreenshotMode(savedStorage, {
++    loadLists,
++    updateSettings,
++    showHome: () => {
++      setPaywallOpen(false);
++      setViewing(null);
++      setMessage('');
++      setScreen('home');
++      void loadLists();
++    },
++    showSaved: () => {
++      setPaywallOpen(false);
++      setViewing(null);
++      setMessage('');
++      setScreen('saved');
++      void loadLists();
++    },
++    openRecord: openSavedRecord,
++    showForm: (nextFlow) => {
++      setPaywallOpen(false);
++      setViewing(null);
++      setFlow(nextFlow);
++      setEditingText(false);
++      setMessage('');
++      setRecordPhase('idle');
++      setScreen('flow');
++    },
++    showPaywall: (nextUnlockState) => {
++      unlockRef.current = nextUnlockState;
++      setUnlockState(nextUnlockState);
++      void AsyncStorage.setItem(
++        UNLOCK_STORAGE_KEY,
++        serializeUnlockState(nextUnlockState),
++      );
++      setViewing(null);
++      setMessage('');
++      setScreen('home');
++      setPaywallOpen(true);
++    },
++    showError: (message) => setMessage(message),
++  });
++
+   // 重新命名／改分類（build 8）：打開詳情頁的編輯彈窗，存檔只動
+   // AsyncStorage 裡那一筆的 title／category（走 updateSavedRecord
+   // 同一個模式，存的是相對路徑版紀錄，路徑不經解析、不會寫壞），
