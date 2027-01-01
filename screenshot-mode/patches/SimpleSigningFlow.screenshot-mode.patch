@@ -1,16 +1,14 @@
-diff --git a/components/SimpleSigningFlow.tsx b/components/SimpleSigningFlow.tsx
-index f9cfc0a..b78c2ee 100644
 --- a/components/SimpleSigningFlow.tsx
 +++ b/components/SimpleSigningFlow.tsx
-@@ -203,6 +203,7 @@ import {
+@@ -201,6 +201,7 @@
    createSavedRecordStorage,
    type SavedRecordIndexEntry,
  } from '@/lib/saved-record-storage.mjs';
 +import { useScreenshotMode } from '../screenshot-mode/useScreenshotMode';
  
  const DRAFTS_KEY = 'saydeal-simple-drafts';
- // 本 App 的 bundle id（app.json 設定，build 時寫入）：驗證版解鎖
-@@ -1528,6 +1529,52 @@ export function SimpleSigningFlow() {
+ // 存檔紀錄儲存（2026-12-20 閃退嫌疑修復）：每筆紀錄獨立存、
+@@ -1516,6 +1517,52 @@
      }
    };
  
