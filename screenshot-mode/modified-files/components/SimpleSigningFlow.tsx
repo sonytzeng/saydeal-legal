@@ -38,7 +38,6 @@
 import { Ionicons } from '@expo/vector-icons';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { CameraView, useCameraPermissions } from 'expo-camera';
-import Constants from 'expo-constants';
 import * as DocumentPicker from 'expo-document-picker';
 import * as FileSystem from 'expo-file-system/legacy';
 import * as ImagePicker from 'expo-image-picker';
@@ -186,7 +185,6 @@ import {
 } from '@/lib/ocr-language.mjs';
 import {
   UNLOCK_STORAGE_KEY,
-  applyValidationBuildUnlock,
   canCompleteSigning,
   canStartSigning,
   parseUnlockState,
@@ -206,14 +204,6 @@ import {
 import { useScreenshotMode } from '../screenshot-mode/useScreenshotMode';
 
 const DRAFTS_KEY = 'saydeal-simple-drafts';
-// 本 App 的 bundle id（app.json 設定，build 時寫入）：驗證版解鎖
-// （lib/unlock.mjs 的 applyValidationBuildUnlock）靠它判斷——
-// 只有 com.saydeal.corevalidation.test 會被視為已解鎖，正式
-// 上架版換 bundle id 後自動回到付費牆邏輯（Build 11，2026-12-28）。
-const APP_BUNDLE_ID =
-  Constants.expoConfig?.ios?.bundleIdentifier
-  ?? Constants.expoConfig?.android?.package
-  ?? null;
 // 存檔紀錄儲存（2026-12-20 閃退嫌疑修復）：每筆紀錄獨立存、
 // 清單只讀輕量索引，不再把全部紀錄包成一大包全量讀寫。
 // 舊大包的一次性遷移與失敗退回都在 lib/saved-record-storage.mjs。
@@ -1271,9 +1261,7 @@ export function SimpleSigningFlow() {
 
   // 解鎖狀態（lib/unlock.mjs）：免費 3 次的帳本＋購買狀態機。
   // unlockRef 是非同步流程（購買、存檔記帳）讀寫的即時鏡像。
-  const [unlockState, setUnlockState] = useState<UnlockState>(
-    () => applyValidationBuildUnlock(parseUnlockState(null), APP_BUNDLE_ID),
-  );
+  const [unlockState, setUnlockState] = useState<UnlockState>(() => parseUnlockState(null));
   const unlockRef = useRef(unlockState);
   const [unlockProduct, setUnlockProduct] = useState<UnlockProductInfo | null>(null);
   const [paywallOpen, setPaywallOpen] = useState(false);
@@ -1286,7 +1274,7 @@ export function SimpleSigningFlow() {
   useEffect(() => {
     void (async () => {
       const raw = await AsyncStorage.getItem(UNLOCK_STORAGE_KEY);
-      const loaded = applyValidationBuildUnlock(parseUnlockState(raw), APP_BUNDLE_ID);
+      const loaded = parseUnlockState(raw);
       unlockRef.current = loaded;
       setUnlockState(loaded);
       // 開機對帳（best-effort）：商店說買過就自動解鎖（換機／重裝
